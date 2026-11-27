@@ -34,6 +34,12 @@ ERROR_CODE_HINTS = {
     "20001": "系统繁忙或参数缺失",
 }
 
+# 非致命码：只解释，不判失败
+NONFATAL_HINTS = {
+    "30002": "今日领取次数已用光 —— 说明今天已领完，属正常",
+    "30003": "今日听歌时长未达标（稍后重跑即可）",
+}
+
 FATAL_HINTS = (
     "获取账号信息失败", "登录凭据已失效", "需重新登录", "凭据失效",
     "Error:", "Traceback", "领取异常", "异常信息如下", "未配置或 USERINFO",
@@ -104,6 +110,9 @@ def main():
         msg.append("  ℹ️ 无账号执行记录（今日已签到跳过，或未配置账号）")
     if successes:
         msg.append("  ✔ 成功 {} 条".format(len(successes)))
+    for c in codes:
+        if c in NONFATAL_HINTS:
+            msg.append("  ℹ️ error_code {}：{}".format(c, NONFATAL_HINTS[c]))
 
     if failed:
         msg.append("")
