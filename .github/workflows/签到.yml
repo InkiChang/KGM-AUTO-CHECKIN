@@ -77,43 +77,7 @@ jobs:
           CHECKIN_EXIT_CODE: ${{ steps.main.outputs.exit_code }}
           GITHUB_RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          python3 - <<'PY'
-          import json, os, re, subprocess
-          lines = []
-          try:
-              with open('signin.log', encoding='utf-8', errors='ignore') as f:
-                  lines = [re.sub(r'\x1b\[[0-9;]*m', '', l.strip()) for l in f if l.strip()]
-          except Exception:
-              pass
-          exit_code = os.environ.get('CHECKIN_EXIT_CODE', '?')
-          ok = exit_code == '0'
-          accts, fails = [], []
-          for l in lines:
-              if l.startswith('[') and '] ' in l and any(k in l for k in ['听歌领取成功', '次领取成功', '今天次数已用光', '听歌领取失败', '次领取失败', '今日已签到', '凭据失效']):
-                  seg = l.split('] ')[-1].strip()
-                  if seg not in accts:
-                      accts.append(seg[:160])
-                  if '失败' in seg or '失效' in seg:
-                      fails.append(seg[:160])
-          for l in lines:
-              if any(k in l for k in ['error_code', '异常信息如下', '需重新登录', 'Error:']):
-                  if l not in fails and len(fails) < 10:
-                      fails.append(l[:160])
-          emoji = '✅' if ok else '❌'
-          head = f"[KGM] 酷狗签到 {subprocess.run(['date','-u','+%m-%d %H:%M'],capture_output=True,text=True).stdout.strip()} {emoji}{'正常' if ok else '异常(exit '+exit_code+')'}"
-          msg = [head, '─' * 30, '📋 执行明细:']
-          msg += ['  · ' + a for a in accts[-8:]] if accts else ['ℹ️ 无账号执行记录（跳过或未配置账号）']
-          if fails:
-              msg.append('🚨 异常/失败原因:')
-              msg += ['  · ' + f[:130] for f in fails[:6]]
-          else:
-              msg.append('✅ 未发现异常')
-          msg += ['─' * 30, '📎 详情: ' + os.environ.get('GITHUB_RUN_URL', '')]
-          content = '\n'.join(msg)
-          print(content)
-          with open('notify_content.json', 'w', encoding='utf-8') as f:
-              json.dump(content, f, ensure_ascii=False)
-          PY
+          python3 .github/scripts/notify_checkin.py
           TOKEN=$(curl -s -G "https://qyapi.weixin.qq.com/cgi-bin/gettoken" \
             --data-urlencode "corpid=${WECOM_CORPID}" \
             --data-urlencode "corpsecret=${WECOM_CORP_SECRET}" \
